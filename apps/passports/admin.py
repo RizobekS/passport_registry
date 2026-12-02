@@ -70,7 +70,7 @@ class PassportAdmin(admin.ModelAdmin):
 
     public_link.short_description = "Публичная ссылка"
 
-    actions = ["issue_passport", "revoke_passport", "reissue_passport"]
+    actions = ["issue_passport", "revoke_passport", "reissue_passport", "refresh_passport_pdf"]
 
     @admin.action(description="Выпустить паспорт (генерировать штрих/QR и PDF)")
     def issue_passport(self, request, queryset):
@@ -104,3 +104,24 @@ class PassportAdmin(admin.ModelAdmin):
             p.save()
             ok += 1
         messages.success(request, f"Переоформлено: {ok}")
+
+    @admin.action(description="Обновить PDF без переоформления", permissions=["change"])
+    def refresh_passport_pdf(self, request, queryset):
+        active = queryset.filter(status__in=(Passport.Status.ISSUED, Passport.Status.REISSUED))
+        updated = 0
+        for passport in active:
+            previous_pdf = passport.pdf_file.name
+            render_passport_pdf(passport)
+            # Если паспорт параллельно переоформили, сохраняем PDF от переоформления.
+            updated += active.filter(
+                pk=passport.pk,
+                status=passport.status,
+                version=passport.version,
+                issue_date=passport.issue_date,
+                pdf_file=previous_pdf,
+            ).update(pdf_file=passport.pdf_file.name)
+
+        if updated:
+            messages.success(request, f"PDF обновлено: {updated}")
+        else:
+            messages.warning(request, "PDF не обновлены. Убедитесь, что выбран действующий паспорт.")

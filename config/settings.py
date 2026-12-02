@@ -157,7 +157,7 @@ USE_I18N = True
 USE_TZ = True
 
 # --- Sessions ---
-SESSION_COOKIE_AGE = 30 * 60    # 30 минут
+SESSION_COOKIE_AGE = 90 * 60    # 90 минут
 SESSION_SAVE_EVERY_REQUEST = True
 SESSION_EXPIRE_AT_BROWSER_CLOSE = False
 

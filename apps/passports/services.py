@@ -5,7 +5,7 @@ from django.contrib.staticfiles import finders
 from django.templatetags.static import static
 from weasyprint import HTML
 from pathlib import Path
-from django.core.files.base import File
+from django.core.files.base import ContentFile
 from datetime import date
 from apps.horses.models import Horse, Offspring, HorseBonitation, RealOffspring
 
@@ -644,9 +644,5 @@ def render_passport_pdf(passport):
         "pedigree": _pedigree_tree_ctx(passport),
     }
     html = get_template("passports/pdf/base.html").render(ctx)  # один потоковый HTML
-    out_dir = Path(settings.MEDIA_ROOT) / "passports"
-    out_dir.mkdir(parents=True, exist_ok=True)
-    pdf_path = out_dir / f"{passport.number}.pdf"
-    HTML(string=html, base_url=str(settings.BASE_DIR)).write_pdf(str(pdf_path))
-    with open(pdf_path, "rb") as f:
-        passport.pdf_file.save(pdf_path.name, File(f), save=False)
+    pdf = HTML(string=html, base_url=str(settings.BASE_DIR)).write_pdf()
+    passport.pdf_file.save(f"{passport.number}.pdf", ContentFile(pdf), save=False)
